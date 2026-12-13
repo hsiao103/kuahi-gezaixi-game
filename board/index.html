@@ -2353,14 +2353,14 @@ var qrcode = function() {
 /* ===== 設定（也可用網址參數覆蓋）=====
    ?api=Apps Script /exec 網址  &code=班級代碼  &game=遊戲網址  &demo=1 示範資料 */
 const CFG={
-  API:"",                       // 例：https://script.google.com/macros/s/xxxx/exec
+  API:"https://script.google.com/macros/s/AKfycbwnryV_CSb58vp-f4SxJRQa4GxSXCExUj7_V9pZ4lDrOORBolPNMNiQipxMm86GCGWA8Q/exec",                       // 例：https://script.google.com/macros/s/xxxx/exec
   CODE:"",                      // 與 Apps Script 的 PASSCODE 相同（逗號分隔時填其中一個）
   GAME:"https://hsiao103.github.io/kuahi-gezaixi-game/",
   EVERY:15000
 };
 const P=new URLSearchParams(location.search);
 const API=P.get('api')||CFG.API, CODE=P.get('code')||CFG.CODE, GAME=P.get('game')||CFG.GAME;
-const DEMO=P.get('demo')==='1'||!API;
+const DEMO=P.get("demo")==="1"||!API||!CODE;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 

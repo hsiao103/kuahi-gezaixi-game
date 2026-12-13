@@ -140,7 +140,7 @@ const total=()=>Object.values(S.stars).reduce((a,b)=>a+b,0);
 const starTxt=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 
 /* ===== 成績回傳（Google Apps Script → 試算表） ===== */
-const SCORE_URL = "";   // 貼上 Apps Script「網頁應用程式」的 /exec 網址；留空＝不記錄成績、也不顯示登錄畫面
+const SCORE_URL = "https://script.google.com/macros/s/AKfycbwnryV_CSb58vp-f4SxJRQa4GxSXCExUj7_V9pZ4lDrOORBolPNMNiQipxMm86GCGWA8Q/exec";   // 貼上 Apps Script「網頁應用程式」的 /exec 網址；留空＝不記錄成績、也不顯示登錄畫面
 const SCORE_VER = 'kuahi-1';
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const hasRec=()=>!!(SCORE_URL && S.pl && !S.pl.guest);
