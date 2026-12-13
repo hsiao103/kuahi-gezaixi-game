@@ -170,7 +170,7 @@ async function flush(){
 function enqueue(c){
   if(!hasRec()) return false;
   if(!S.q) S.q=[];
-  S.q.push({code:S.pl.code||PUB_CODE,cls:S.pl.cls||'',no:S.pl.pid,nick:S.pl.nick,ch:c.id,stars:S.stars[c.id],total:total(),ver:SCORE_VER,ts:Date.now()});
+  S.q.push({sp:(S.sp&&S.sp[c.id]!=null)?S.sp[c.id]:undefined,code:S.pl.code||PUB_CODE,cls:S.pl.cls||'',no:S.pl.pid,nick:S.pl.nick,ch:c.id,stars:S.stars[c.id],total:total(),ver:SCORE_VER,ts:Date.now()});
   save(); return true;
 }
 function upMsg(st){return {ok:'✔ 成績已記錄到排行榜',net:'⚠ 網路不穩，成績會在下次連線時自動補傳',code:'⚠ 班級代碼不正確，請回地圖點「更改」重填',wait:'成績上傳中…'}[st]||'';}
@@ -209,6 +209,7 @@ function idScreen(){
         const j=await checkId(q);
         if(j&&j.ok===false){ $('#idOk').disabled=false; return err(j.err==='code'?'班級代碼不正確，請再問老師。':'資料格式有誤，請檢查後再試。'); }
         if(j&&j.stars){ Object.keys(j.stars).forEach(k=>{ S.stars[k]=Math.max(S.stars[k]||0,j.stars[k]|0); }); }
+        if(j&&j.spd){ if(!S.sp) S.sp={}; Object.keys(j.spd).forEach(k=>{ S.sp[k]=Math.max(S.sp[k]||0,j.spd[k]|0); }); }
       }
       S.pl=q;
       if(S.q) S.q.forEach(r=>{ r.nick=q.nick; r.cls=q.cls||''; r.no=q.pid; r.code=q.code||PUB_CODE; });
@@ -337,7 +338,7 @@ function home(){
   view.innerHTML=
    '<section class="hero"><img src="'+COVER+'" alt="《歌仔戲原鄉・結頭份的故事》封面" style="width:150px;border-radius:8px;box-shadow:0 4px 0 rgba(60,40,30,.3)"><h2>結頭份歌仔戲小旅行</h2>'+
    '<p>跟著阿媽的故事，走過日治時期、廟埕、甘蔗田，一路學台語、玩遊戲，認識歌仔戲的原鄉！</p>'+
-   '<p class="prog">已完成 '+done+' / '+CH.length+' 站　累積 ★'+total()+' / '+CH.length*3+'</p></section>'+
+   '<p class="prog">已完成 '+done+' / '+CH.length+' 站　累積 ★'+total()+' / '+CH.length*3+(S.sp&&Object.keys(S.sp).length?'　⚡'+Object.values(S.sp).reduce((a,b)=>a+b,0):'')+'</p></section>'+
    (SCORE_URL?'<div class="center prog" id="who">'+(hasRec()?'👤 '+(S.pl.mode==='class'?esc(S.pl.cls)+' 班 '+esc(S.pl.no)+' 號 ':'')+esc(S.pl.nick)+(S.pl.mode!=='class'&&S.pl.cls?'（'+esc(S.pl.cls)+'）':''):'👤 試玩中（不上排行榜）')+(S.q&&S.q.length?'　（'+S.q.length+' 筆待補傳）':'')+'　<button class="btn alt" id="idBtn" style="padding:4px 12px;font-size:.85rem">'+(hasRec()?'更改':'上排行榜')+'</button></div>':'')+'<div class="grid">'+CH.map(c=>'<button class="card" data-id="'+c.id+'"><div class="th">'+scene(c.scene)+'</div><div class="ct"><b>第'+c.id+'站　'+c.title+'</b><small>'+c.sub+'</small></div><div class="st">'+starTxt(S.stars[c.id]||0)+'</div></button>').join('')+'</div>'+
    '<div class="center" style="margin-top:18px">'+(done===CH.length?'<button class="btn red" id="certBtn">🏅 領取小達人證書</button>':'')+'<button class="btn alt" id="abBtn">📖 關於這本書</button></div>';
   view.querySelectorAll('.card').forEach(b=>b.onclick=()=>go(intro,+b.dataset.id));
@@ -357,16 +358,18 @@ function intro(id){
 function play(id){
   const c=CH.find(x=>x.id===id); setTop('第'+id+'站　'+c.title);
   view.innerHTML='<div id="box"></div>';
-  GAMES[c.game]($('#box'),c,stars=>finish(c,stars));
+  GAMES[c.game]($('#box'),c,(stars,spd)=>finish(c,stars,spd));
 }
 
-function finish(c,stars){
+function finish(c,stars,spd){
   if(cleanup){try{cleanup()}catch(_){}cleanup=null;}
   stars=Math.max(1,Math.min(3,stars));
-  S.stars[c.id]=Math.max(S.stars[c.id]||0,stars); save(); setTop('第'+c.id+'站　'+c.title); const rec=enqueue(c);
+  S.stars[c.id]=Math.max(S.stars[c.id]||0,stars);
+  if(spd!=null){ if(!S.sp) S.sp={}; S.sp[c.id]=Math.max(S.sp[c.id]||0,spd); }
+  save(); setTop('第'+c.id+'站　'+c.title); const rec=enqueue(c);
   const msg=['','再練習一下，你會更厲害！','很棒喔！','太厲害了，滿分！'][stars];
   const nxt=CH.find(x=>x.id===c.id+1);
-  view.innerHTML='<div class="center"><div class="scene" style="max-width:420px;margin:0 auto">'+scene(c.scene)+'</div><h2>'+c.title+' 完成！</h2><div class="stars">'+starTxt(stars)+'</div><p>'+msg+'</p>'+(rec?'<p class="prog" id="upst">成績上傳中…</p>':'')+
+  view.innerHTML='<div class="center"><div class="scene" style="max-width:420px;margin:0 auto">'+scene(c.scene)+'</div><h2>'+c.title+' 完成！</h2><div class="stars">'+starTxt(stars)+'</div><p>'+msg+'</p>'+(spd!=null?'<p class="prog" style="font-size:1.05rem">⚡ 反應速度加分　<b>+'+spd+'</b> / 10</p>':'')+(rec?'<p class="prog" id="upst">成績上傳中…</p>':'')+
    '<button class="btn alt" id="again">再玩一次</button>'+(nxt?'<button class="btn" id="next">下一站：'+nxt.title+' ▶</button>':'')+'<button class="btn red" id="map">回地圖</button></div>';
   $('#again').onclick=()=>go(play,c.id); $('#map').onclick=()=>go(home);
   if(nxt) $('#next').onclick=()=>go(intro,nxt.id);
@@ -416,21 +419,21 @@ GAMES.match=(box,c,fin)=>{
 /* 2 躲取締 */
 GAMES.run=(box,c,fin)=>{
   const others=[{han:'阿媽',tl:'a-má',img:'grandma'},{han:'囡仔',tl:'gín-á',img:'boy_sit'},{han:'阿姊',tl:'a-tsí',img:'girl_b'}];
-  const seq=shuffle([1,1,1,1,1,1,0,0,0,0]); let i=0,ok=0,cur=null,answered=true,timers=[];
+  const seq=shuffle([1,1,1,1,1,1,0,0,0,0]); let i=0,ok=0,cur=null,answered=true,timers=[],rts=[],tShow=0;
   const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
   cleanup=()=>timers.forEach(clearTimeout);
-  box.innerHTML='<div class="hint">你在大樹公下演唱歌仔。看到「日本警察」來，要趕快按「緊走」捲草蓆逃跑！其他人來就不用跑。</div>'+
+  box.innerHTML='<div class="hint">你在大樹公下演唱歌仔。看到「日本警察」來，要趕快按「緊走」捲草蓆逃跑！其他人來就不用跑。<b>按得越快，⚡反應速度加分越高！</b></div>'+
    '<div class="runstage"><div class="singer" id="sg">'+sp('singer','width:100%')+'</div><div id="vis"></div><div id="fb2"></div></div>'+
    '<button class="btn big red" id="runbtn">🏃 緊走！　Kín tsáu!</button><div class="prog center" id="rp"></div>';
   const vis=$('#vis',box),fb=$('#fb2',box);
   function say(t){fb.textContent=t}
   function next(){
     $('#rp',box).textContent='第 '+Math.min(i+1,10)+' / 10 位';
-    if(i>=10){ later(()=>fin(ok>=10?3:ok>=8?2:1),400); return; }
+    if(i>=10){ const avg=rts.length?rts.reduce((a,b)=>a+b,0)/rts.length:9999; const spd=Math.round(Math.max(0,Math.min(1,(1100-avg)/650))*10); later(()=>fin(ok>=10?3:ok>=8?2:1,spd),400); return; }
     vis.className='';vis.innerHTML='';say('');$('#sg',box).innerHTML=sp('singer','width:100%');$('#sg',box).classList.remove('gone');
     later(()=>{
       const cop=seq[i]===1, o=cop?{han:'日本警察',tl:'Ji̍t-pún kíng-tshat',img:'cop'}:others[Math.random()*3|0];
-      cur={cop,o}; answered=false;
+      cur={cop,o}; answered=false; tShow=performance.now();
       vis.innerHTML=sp(o.img,'height:100px;'+(cop?'transform:scaleX(-1);':''))+'<br>'+W(o.han,o.tl);
       const win=Math.max(1150,1900-i*85); vis.style.animationDuration=win+'ms'; void vis.offsetWidth; vis.className='arrive';
       later(()=>{ if(answered)return; answered=true;
@@ -440,7 +443,7 @@ GAMES.run=(box,c,fin)=>{
   }
   $('#runbtn',box).onclick=()=>{
     if(answered||!cur)return; answered=true;
-    if(cur.cop){ok++;say('✔ 捲草蓆，緊走！');$('#sg',box).innerHTML=sp('runner','width:100%');$('#sg',box).classList.add('gone');}
+    if(cur.cop){ok++;rts.push(performance.now()-tShow);say('✔ 捲草蓆，緊走！');$('#sg',box).innerHTML=sp('runner','width:100%');$('#sg',box).classList.add('gone');}
     else say('✖ 這是'+cur.o.han+'，不用跑');
     i++; later(next,950);
   };
@@ -537,16 +540,16 @@ GAMES.shop=(box,c,fin)=>{
 /* 6 火金姑 */
 GAMES.fire=(box,c,fin)=>{
   const Wd=340,H=440,T=25,GOAL=14;
-  box.innerHTML='<div class="hint">夜裡走路回家，點一點飛來飛去的火金姑（Hué-kim-koo），替自己照亮路！25 秒內點亮 '+GOAL+' 隻就是滿分，後面的火金姑會飛得越來越快。</div><canvas id="cv" width="'+Wd+'" height="'+H+'" style="background:#0e1f18"></canvas><div class="lv" id="lv"></div>';
+  box.innerHTML='<div class="hint">夜裡走路回家，點一點飛來飛去的火金姑（Hué-kim-koo），替自己照亮路！25 秒內點亮 '+GOAL+' 隻就是滿分，<b>越快點滿，⚡反應速度加分越高</b>，後面的火金姑會飛得越來越快。</div><canvas id="cv" width="'+Wd+'" height="'+H+'" style="background:#0e1f18"></canvas><div class="lv" id="lv"></div>';
   const cv=$('#cv',box),g=cv.getContext('2d');
   const PL=new Image();PL.src=SPR.woman2;const HS=new Image();HS.src=SPR.house;
-  let flies=[],got=0,t0=performance.now(),last=t0,sp=0,bursts=[],parts=[],pops=[],orbit=[],raf=0,alive=true,flash=0,trail=[];
+  let tGoal=0,flies=[],got=0,t0=performance.now(),last=t0,sp=0,bursts=[],parts=[],pops=[],orbit=[],raf=0,alive=true,flash=0,trail=[];
   const R=Math.random;
   const stars=Array.from({length:36},()=>({x:R()*Wd,y:R()*H*.42,r:R()*1.3+.4,ph:R()*6}));
   const amb=Array.from({length:30},()=>({x:R()*Wd,y:110+R()*(H-190),vx:(R()-.5)*.35,vy:(R()-.5)*.3,ph:R()*6,r:R()*1.5+.8}));
   const mk=el=>{const k=1+Math.min(.7,el/35);return {x:R()*Wd,y:70+R()*(H-230),vx:(R()-.5)*1.1*k,vy:(R()-.5)*1.1*k,ph:R()*6,age:0,life:3600+R()*2600,tr:[]};};
   function glow(x,y,r,rgb,a){const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+rgb+','+a+')');gr.addColorStop(1,'rgba('+rgb+',0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
-  function end(){ if(!alive)return; alive=false; cancelAnimationFrame(raf); $('#lv',box).textContent='共點亮 '+got+' 隻火金姑！'; setTimeout(()=>fin(got>=GOAL?3:got>=10?2:1),1000); }
+  function end(){ if(!alive)return; alive=false; cancelAnimationFrame(raf); $('#lv',box).textContent='共點亮 '+got+' 隻火金姑！'; const spd=got>=GOAL?Math.round(Math.max(0,Math.min(1,(24-tGoal)/12))*10):0; setTimeout(()=>fin(got>=GOAL?3:got>=10?2:1,spd),1000); }
   function loop(now){
     if(!alive)return; const dt=now-last; last=now; const el=(now-t0)/1000;
     if(el>=T){end();return;}
@@ -596,7 +599,7 @@ GAMES.fire=(box,c,fin)=>{
     let bi=-1,bd=34; flies.forEach((f,i)=>{const d=Math.hypot(f.x-x,f.y-y);if(d<bd){bd=d;bi=i}});
     if(bi>=0){const f=flies[bi];bursts.push({x:f.x,y:f.y,t:24});pops.push({x:f.x,y:f.y-10,t:36});
       for(let k=0;k<16;k++){const a=R()*6.283,s=1+R()*3;parts.push({x:f.x,y:f.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-.6,t:26+R()*10|0});}
-      flash=6;flies.splice(bi,1);got++;if(orbit.length<12)orbit.push(1);if(got>=GOAL)end();}
+      flash=6;flies.splice(bi,1);got++;if(orbit.length<12)orbit.push(1);if(got>=GOAL){tGoal=(performance.now()-t0)/1000;end();}}
     else bursts.push({x:x,y:y,t:18,miss:true});
   });
   cleanup=()=>{alive=false;cancelAnimationFrame(raf);};
