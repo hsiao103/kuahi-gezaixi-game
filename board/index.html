@@ -46,8 +46,8 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:1.8
 <header><div><h1>🎭 結頭份歌仔戲小旅行</h1><div class="sub">8 站闖關・星星排行榜</div></div>
 <div class="live"><span class="dot" id="dot"></span><span id="upd">連線中…</span><div id="cnt"></div></div></header>
 <section class="card"><h2>🏆 個人星星榜</h2><div class="list" id="pl"></div></section>
-<section class="card"><h2>🏫 班級榜（平均星數）</h2><div class="list" id="cl"></div></section>
-<section class="card qr"><div class="big">掃我來闖關</div><div class="box" id="qr"></div><div class="tip">用手機或平板掃描<br>輸入班級、座號與暱稱</div><div class="url" id="url"></div></section>
+<section class="card"><h2>🏫 學校／班級榜（平均星數）</h2><div class="list" id="cl"></div></section>
+<section class="card qr"><div class="big">掃我來闖關</div><div class="box" id="qr"></div><div class="tip">用手機或平板掃描<br>取個暱稱就能上排行榜</div><div class="url" id="url"></div></section>
 <footer><div class="stat"><span>參加人數 <b id="n">0</b></span><span>總星數 <b id="s">0</b></span></div><div>每 15 秒自動更新・按 F 全螢幕</div></footer>
 </div>
 <script>
@@ -2374,12 +2374,12 @@ const MED=['🥇','🥈','🥉'];
 function render(d){
   const pl=d.players||[],cl=d.classes||[];
   $('pl').innerHTML=pl.length?pl.slice(0,10).map((p,i)=>
-    `<div class="row ${i<3?'r'+(i+1):''}"><div class="no">${MED[i]||i+1}</div><div class="nick">${esc(p.nick)} <span class="cls">${esc(p.cls)}</span></div><div class="st">★ ${p.total}</div><div class="done">${p.done}/8 站</div></div>`).join('')
+    `<div class="row ${i<3?'r'+(i+1):''}"><div class="no">${MED[i]||i+1}</div><div class="nick">${esc(p.nick)} ${p.cls?'<span class="cls">'+esc(p.cls)+'</span>':''}</div><div class="st">★ ${p.total}</div><div class="done">${p.done}/8 站</div></div>`).join('')
     :'<div class="empty">還沒有人闖關<br>掃右邊的 QR Code 開始吧！</div>';
   const mx=Math.max(24,...cl.map(c=>c.avg));
   $('cl').innerHTML=cl.length?cl.slice(0,8).map((c,i)=>
     `<div class="row ${i<3?'r'+(i+1):''}"><div class="no">${MED[i]||i+1}</div><div class="nick">${esc(c.cls)}</div><div class="bar"><i style="width:${Math.min(100,c.avg/mx*100)}%"></i></div><div class="st">★ ${c.avg}</div><div class="done">${c.n} 人</div></div>`).join('')
-    :'<div class="empty">等待各班加入…</div>';
+    :'<div class="empty">填寫學校或班級的玩家會顯示在這裡</div>';
   $('n').textContent=d.count??pl.length;
   $('s').textContent=cl.reduce((a,c)=>a+(c.sum||0),0);
 }

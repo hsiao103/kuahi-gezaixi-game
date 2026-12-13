@@ -141,7 +141,9 @@ const starTxt=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 
 /* ===== 成績回傳（Google Apps Script → 試算表） ===== */
 const SCORE_URL = "https://script.google.com/macros/s/AKfycbwnryV_CSb58vp-f4SxJRQa4GxSXCExUj7_V9pZ4lDrOORBolPNMNiQipxMm86GCGWA8Q/exec";   // 貼上 Apps Script「網頁應用程式」的 /exec 網址；留空＝不記錄成績、也不顯示登錄畫面
-const SCORE_VER = 'kuahi-1';
+const SCORE_VER = 'kuahi-2';
+const PUB_CODE = 'kuahi2026';   // 推廣用公開代碼（會出現在原始碼中，僅防亂打；要換請同步改 Apps Script 的 PASSCODE）
+const newPid=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const hasRec=()=>!!(SCORE_URL && S.pl && !S.pl.guest);
 let sending=false;
@@ -168,41 +170,52 @@ async function flush(){
 function enqueue(c){
   if(!hasRec()) return false;
   if(!S.q) S.q=[];
-  S.q.push({code:S.pl.code,cls:S.pl.cls,no:S.pl.no,nick:S.pl.nick,ch:c.id,stars:S.stars[c.id],total:total(),ver:SCORE_VER,ts:Date.now()});
+  S.q.push({code:S.pl.code||PUB_CODE,cls:S.pl.cls||'',no:S.pl.pid,nick:S.pl.nick,ch:c.id,stars:S.stars[c.id],total:total(),ver:SCORE_VER,ts:Date.now()});
   save(); return true;
 }
-function upMsg(st){return {ok:'✔ 成績已記錄給老師',net:'⚠ 網路不穩，成績會在下次連線時自動補傳',code:'⚠ 班級代碼不正確，請回地圖點「更正」',wait:'成績上傳中…'}[st]||'';}
+function upMsg(st){return {ok:'✔ 成績已記錄到排行榜',net:'⚠ 網路不穩，成績會在下次連線時自動補傳',code:'⚠ 班級代碼不正確，請回地圖點「更改」重填',wait:'成績上傳中…'}[st]||'';}
 async function checkId(p){
-  const u=SCORE_URL+(SCORE_URL.includes('?')?'&':'?')+'a=check&code='+encodeURIComponent(p.code)+'&cls='+encodeURIComponent(p.cls)+'&no='+encodeURIComponent(p.no);
+  const u=SCORE_URL+(SCORE_URL.includes('?')?'&':'?')+'a=check&code='+encodeURIComponent(p.code||PUB_CODE)+'&cls='+encodeURIComponent(p.cls||'')+'&no='+encodeURIComponent(p.pid);
   try{ const r=await fetch(u); return await r.json(); }catch(e){ return null; }
 }
+const classPid=(cls,no)=>'c'+cls.toLowerCase()+'n'+String(no).padStart(2,'0');
 function idScreen(){
   setTop('登錄成績');
   const p=(S.pl&&!S.pl.guest)?S.pl:{};
-  view.innerHTML='<h2>📝 登錄你的資料</h2><div class="story"><p>老師可以看到你的闖關星數。只要填<b>班級、座號和暱稱</b>，<b>不用寫真實姓名</b>。</p></div>'+
-   '<div class="idf"><label>班級<input id="f_cls" maxlength="8" placeholder="例：301" value="'+esc(p.cls)+'"></label>'+
-   '<label>座號<input id="f_no" type="number" inputmode="numeric" min="1" max="99" placeholder="例：5" value="'+esc(p.no)+'"></label>'+
-   '<label>暱稱<input id="f_nick" maxlength="8" placeholder="例：小火金姑" value="'+esc(p.nick)+'"></label>'+
-   '<label>班級代碼（老師會告訴你）<input id="f_code" maxlength="16" autocomplete="off" value="'+esc(p.code)+'"></label></div>'+
-   '<div id="iderr" class="expl" style="display:none"></div>'+
-   '<div class="center"><button class="btn" id="idOk">開始闖關 ▶</button><button class="btn alt" id="idGuest">先試玩（不記錄成績）</button></div>'+
-   '<p class="prog center">只會記錄班級、座號、暱稱與各站星數。</p>';
-  const err=m=>{const e=$('#iderr');e.style.display='block';e.textContent=m;};
-  $('#idGuest').onclick=()=>{ S.pl={guest:true}; save(); go(home); };
-  $('#idOk').onclick=async()=>{
-    const q={cls:$('#f_cls').value.trim(),no:parseInt($('#f_no').value,10),nick:$('#f_nick').value.trim(),code:$('#f_code').value.trim()};
-    if(!/^[0-9A-Za-z一二三四五六年班甲乙丙丁]{1,8}$/.test(q.cls)) return err('班級請填數字或文字，例如 301。');
-    if(!(q.no>=1&&q.no<=99)) return err('座號請填 1～99 的數字。');
-    if(!q.nick) return err('請幫自己取一個暱稱。');
-    if(!q.code) return err('請填老師給的班級代碼。');
-    $('#idOk').disabled=true; err('確認中…');
-    const j=await checkId(q);
-    if(j&&j.ok===false){ $('#idOk').disabled=false; return err(j.err==='code'?'班級代碼不正確，請再問老師。':'資料格式有誤，請檢查後再試。'); }
-    if(j&&j.stars){ Object.keys(j.stars).forEach(k=>{ S.stars[k]=Math.max(S.stars[k]||0,j.stars[k]|0); }); }
-    S.pl=q;
-    if(S.q) S.q.forEach(r=>{ if(r.cls===q.cls&&r.no===q.no) r.code=q.code; });
-    save(); go(home); flush();
+  let mode=p.mode==='class'?'class':'solo';
+  const draw=()=>{
+    view.innerHTML='<h2>📝 上排行榜</h2><div class="center" style="margin-bottom:8px"><button class="btn'+(mode==='solo'?'':' alt')+'" id="mSolo" style="padding:6px 14px">🙋 個人暱稱</button> <button class="btn'+(mode==='class'?'':' alt')+'" id="mClass" style="padding:6px 14px">🏫 班級闖關</button></div>'+
+     (mode==='solo'
+      ?'<div class="story"><p>取一個<b>暱稱</b>，闖關的星星就會上大螢幕排行榜！<b>不用寫真實姓名</b>。</p></div><div class="idf"><label>暱稱（必填）<input id="f_nick" maxlength="8" placeholder="例：小火金姑" value="'+esc(p.nick)+'"></label><label>學校或班級（選填）<input id="f_cls" maxlength="12" placeholder="例：同樂國小、301" value="'+esc(p.mode==='class'?'':p.cls)+'"></label></div>'
+      :'<div class="story"><p>班級活動用。填<b>班級、座號和暱稱</b>，<b>不用寫真實姓名</b>；換裝置只要填一樣的班級和座號，星星就會接回來。</p></div><div class="idf"><label>班級<input id="f_cls" maxlength="6" placeholder="例：301" value="'+esc(p.mode==='class'?p.cls:'')+'"></label><label>座號<input id="f_no" type="number" inputmode="numeric" min="1" max="99" placeholder="例：5" value="'+esc(p.no)+'"></label><label>暱稱<input id="f_nick" maxlength="8" placeholder="例：小火金姑" value="'+esc(p.nick)+'"></label><label>班級代碼（老師會告訴你）<input id="f_code" maxlength="16" autocomplete="off" value="'+esc(p.mode==='class'?p.code:'')+'"></label></div>')+
+     '<div id="iderr" class="expl" style="display:none"></div>'+
+     '<div class="center"><button class="btn" id="idOk">開始闖關 ▶</button><button class="btn alt" id="idGuest">先試玩（不上排行榜）</button></div>'+
+     '<p class="prog center">只會記錄暱稱、'+(mode==='solo'?'學校或班級':'班級、座號')+'與各站星數。</p>';
+    $('#mSolo').onclick=()=>{mode='solo';draw();}; $('#mClass').onclick=()=>{mode='class';draw();};
+    const err=m=>{const e=$('#iderr');e.style.display='block';e.textContent=m;};
+    $('#idGuest').onclick=()=>{ S.pl={guest:true}; save(); go(home); };
+    $('#idOk').onclick=async()=>{
+      const nick=$('#f_nick').value.trim(); let q;
+      if(!nick) return err('請幫自己取一個暱稱。');
+      if(mode==='solo'){
+        q={mode:'solo',nick,cls:$('#f_cls').value.trim(),pid:(S.pl&&S.pl.mode==='solo'&&S.pl.pid)||newPid()};
+      }else{
+        const cls=$('#f_cls').value.trim(),no=parseInt($('#f_no').value,10),code=$('#f_code').value.trim();
+        if(!/^[0-9A-Za-z]{1,6}$/.test(cls)) return err('班級請填數字或英文，例如 301。');
+        if(!(no>=1&&no<=99)) return err('座號請填 1～99 的數字。');
+        if(!code) return err('請填老師給的班級代碼。');
+        q={mode:'class',nick,cls,no,code,pid:classPid(cls,no)};
+        $('#idOk').disabled=true; err('確認中…');
+        const j=await checkId(q);
+        if(j&&j.ok===false){ $('#idOk').disabled=false; return err(j.err==='code'?'班級代碼不正確，請再問老師。':'資料格式有誤，請檢查後再試。'); }
+        if(j&&j.stars){ Object.keys(j.stars).forEach(k=>{ S.stars[k]=Math.max(S.stars[k]||0,j.stars[k]|0); }); }
+      }
+      S.pl=q;
+      if(S.q) S.q.forEach(r=>{ r.nick=q.nick; r.cls=q.cls||''; r.no=q.pid; r.code=q.code||PUB_CODE; });
+      save(); go(home); flush();
+    };
   };
+  draw();
 }
 
 
@@ -325,7 +338,7 @@ function home(){
    '<section class="hero"><img src="'+COVER+'" alt="《歌仔戲原鄉・結頭份的故事》封面" style="width:150px;border-radius:8px;box-shadow:0 4px 0 rgba(60,40,30,.3)"><h2>結頭份歌仔戲小旅行</h2>'+
    '<p>跟著阿媽的故事，走過日治時期、廟埕、甘蔗田，一路學台語、玩遊戲，認識歌仔戲的原鄉！</p>'+
    '<p class="prog">已完成 '+done+' / '+CH.length+' 站　累積 ★'+total()+' / '+CH.length*3+'</p></section>'+
-   (SCORE_URL?'<div class="center prog" id="who">'+(hasRec()?'👤 '+esc(S.pl.cls)+' 班 '+esc(S.pl.no)+' 號 '+esc(S.pl.nick):'👤 試玩中（不記錄成績）')+(S.q&&S.q.length?'　（'+S.q.length+' 筆待補傳）':'')+'　<button class="btn alt" id="idBtn" style="padding:4px 12px;font-size:.85rem">'+(hasRec()?'更正':'登錄')+'</button></div>':'')+'<div class="grid">'+CH.map(c=>'<button class="card" data-id="'+c.id+'"><div class="th">'+scene(c.scene)+'</div><div class="ct"><b>第'+c.id+'站　'+c.title+'</b><small>'+c.sub+'</small></div><div class="st">'+starTxt(S.stars[c.id]||0)+'</div></button>').join('')+'</div>'+
+   (SCORE_URL?'<div class="center prog" id="who">'+(hasRec()?'👤 '+(S.pl.mode==='class'?esc(S.pl.cls)+' 班 '+esc(S.pl.no)+' 號 ':'')+esc(S.pl.nick)+(S.pl.mode!=='class'&&S.pl.cls?'（'+esc(S.pl.cls)+'）':''):'👤 試玩中（不上排行榜）')+(S.q&&S.q.length?'　（'+S.q.length+' 筆待補傳）':'')+'　<button class="btn alt" id="idBtn" style="padding:4px 12px;font-size:.85rem">'+(hasRec()?'更改':'上排行榜')+'</button></div>':'')+'<div class="grid">'+CH.map(c=>'<button class="card" data-id="'+c.id+'"><div class="th">'+scene(c.scene)+'</div><div class="ct"><b>第'+c.id+'站　'+c.title+'</b><small>'+c.sub+'</small></div><div class="st">'+starTxt(S.stars[c.id]||0)+'</div></button>').join('')+'</div>'+
    '<div class="center" style="margin-top:18px">'+(done===CH.length?'<button class="btn red" id="certBtn">🏅 領取小達人證書</button>':'')+'<button class="btn alt" id="abBtn">📖 關於這本書</button></div>';
   view.querySelectorAll('.card').forEach(b=>b.onclick=()=>go(intro,+b.dataset.id));
   const cb=$('#certBtn'); if(cb) cb.onclick=()=>go(cert); $('#abBtn').onclick=()=>go(about);
