@@ -59,7 +59,7 @@ function rank_() {
   const v = sh.getRange(2, 1, last - 1, 17).getValues();
   const players = [], by = {};
   v.forEach(function (r) {
-    const total = Number(r[11]) || 0, done = Number(r[12]) || 0, bonus = (Number(r[15]) || 0) + (Number(r[16]) || 0), score = total * 10 + bonus;
+    const total = Number(r[11]) || 0, done = Number(r[12]) || 0, bonus = (Number(r[15]) || 0) + (Number(r[16]) || 0) + (done >= 8 ? 10 : 0), score = total * 10 + bonus;
     if (!r[2]) return;
     players.push({ cls: String(r[0]), nick: String(r[2]), total: total, done: done, bonus: bonus, score: score, t: r[14] ? new Date(r[14]).getTime() : 0 });
     if (r[0]) { const c = by[r[0]] || (by[r[0]] = { cls: String(r[0]), n: 0, sum: 0 }); c.n++; c.sum += score; }
@@ -117,17 +117,15 @@ function doPost(e) {
       sh.getRange(row, 3).setValue(nick);
     }
     const cur = Number(sh.getRange(row, 3 + ch).getValue()) || 0;
-    if (stars > cur) sh.getRange(row, 3 + ch).setValue(stars);
+    const first = !(cur > 0);                       // 只收「第一次」成績，重玩視為練習
+    if (first) sh.getRange(row, 3 + ch).setValue(stars);
     const v = sh.getRange(row, 4, 1, 8).getValues()[0].map(function (x) { return Number(x) || 0; });
     var sum = 0, cnt = 0;
     v.forEach(function (x) { sum += x; if (x > 0) cnt++; });
     sh.getRange(row, 12, 1, 2).setValues([[sum, cnt]]);
     const sp = Number(rec.sp);
-    if (SPD_COL[ch] && sp >= 0 && sp <= 10) {
-      const cs = Number(sh.getRange(row, SPD_COL[ch]).getValue()) || 0;
-      if (sp > cs) sh.getRange(row, SPD_COL[ch]).setValue(Math.round(sp));
-    }
-    const bonus = (Number(sh.getRange(row, 16).getValue()) || 0) + (Number(sh.getRange(row, 17).getValue()) || 0);
+    if (first && SPD_COL[ch] && sp >= 0 && sp <= 10) sh.getRange(row, SPD_COL[ch]).setValue(Math.round(sp));
+    const bonus = (Number(sh.getRange(row, 16).getValue()) || 0) + (Number(sh.getRange(row, 17).getValue()) || 0) + (cnt >= 8 ? 10 : 0);   // 全破獎勵 +10
     sh.getRange(row, 18, 1, 2).setValues([[bonus, sum * 10 + bonus]]);
     sh.getRange(row, 15).setValue(now);
   } finally {
