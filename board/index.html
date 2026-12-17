@@ -41,7 +41,10 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:1.8
 .stat{display:flex;gap:3vmin;font-size:2.4vmin}
 .hintf{font-size:.7em;color:var(--mut);align-self:center}
 .stat b{color:var(--gold);font-size:1.3em}
-.list{overflow:hidden}
+.list{overflow:hidden;justify-content:flex-start}
+.row{max-height:11vmin}
+.wrap.nocl .card.cl{display:none}
+@media (min-aspect-ratio:1/1){.wrap.nocl{grid-template-columns:1.9fr .8fr}.wrap.nocl .card.qr{grid-column:2}}
 .row{min-height:6.4vmin}
 /* 直式螢幕：QR 固定在標題下方，排行榜吃剩下的高度，列數自動裁切 */
 @media (max-aspect-ratio:1/1){
@@ -53,6 +56,7 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:1.8
   .qr .tip{grid-area:tip;font-size:2.4vmin}
   .qr .url{grid-area:url;font-size:1.8vmin}
   .card.pl{order:3}.card.cl{order:4}footer{order:5}
+  .wrap.nocl{grid-template-rows:auto auto minmax(0,1fr) auto}
   .row{font-size:3.2vmin}.row.r1{font-size:4vmin}.row.r2{font-size:3.6vmin}.row.r3{font-size:3.4vmin}
   .card h2{font-size:3.4vmin}
 }
@@ -2402,6 +2406,7 @@ function render(d){
   $('cl').innerHTML=cl.length?cl.slice(0,8).map((c,i)=>
     `<div class="row ${i<3?'r'+(i+1):''}"><div class="no">${MED[i]||i+1}</div><div class="nick">${esc(c.cls)}</div><div class="bar"><i style="width:${Math.min(100,c.avg/mx*100)}%"></i></div><div class="st">${c.avg} 分</div><div class="done">${c.n} 人</div></div>`).join('')
     :'<div class="empty">填寫學校或班級的玩家會顯示在這裡</div>';
+  document.querySelector('.wrap').classList.toggle('nocl',!cl.length);
   fit();
   $('n').textContent=d.count??pl.length;
   $('s').textContent=pl.reduce((a,p)=>a+(p.total||0),0);
