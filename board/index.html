@@ -48,17 +48,23 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:1.8
 .row{min-height:6.4vmin}
 /* 直式螢幕：QR 固定在標題下方，排行榜吃剩下的高度，列數自動裁切 */
 @media (max-aspect-ratio:1/1){
-  .wrap{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1.5fr) minmax(0,1fr) auto;gap:1.4vmin;padding:2vmin}
-  header{order:1}
-  .card.qr{order:2;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"box big" "box tip" "box url";align-items:center;justify-items:start;column-gap:3vmin;row-gap:.6vmin;padding:1.6vmin 2.4vmin;text-align:left}
+  .wrap{grid-template-columns:1fr 1fr;grid-template-rows:auto auto minmax(0,1fr) auto;gap:1.4vmin;padding:2vmin}
+  header{order:1;grid-column:1/-1}
+  .card.qr{order:2;grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"box big" "box tip" "box url";align-items:center;justify-items:start;column-gap:3vmin;row-gap:.6vmin;padding:1.6vmin 2.4vmin;text-align:left}
   .qr .box{grid-area:box;width:min(30vmin,20vh);padding:1.2vmin}
   .qr .big{grid-area:big;font-size:4.2vmin}
   .qr .tip{grid-area:tip;font-size:2.4vmin}
   .qr .url{grid-area:url;font-size:1.8vmin}
-  .card.pl{order:3}.card.cl{order:4}footer{order:5}
-  .wrap.nocl{grid-template-rows:auto auto minmax(0,1fr) auto}
-  .row{font-size:3.2vmin}.row.r1{font-size:4vmin}.row.r2{font-size:3.6vmin}.row.r3{font-size:3.4vmin}
-  .card h2{font-size:3.4vmin}
+  .card.pl{order:3}.card.cl{order:4}footer{order:5;grid-column:1/-1}
+  .wrap.nocl .card.pl{grid-column:1/-1}
+  /* 左右並排：每欄只有半寬，列內字級與間距縮小 */
+  .card.pl,.card.cl{padding:1.4vmin 1.4vmin}
+  .row{font-size:2.8vmin;gap:.8vmin;padding:0 1vmin}.row.r1{font-size:3.4vmin}.row.r2{font-size:3.1vmin}.row.r3{font-size:3vmin}
+  .row .no{width:3.6vmin}
+  .row .cls{font-size:.6em}
+  .bar{width:7vmin}
+  .done{font-size:.62em;min-width:0}
+  .card h2{font-size:2.9vmin;white-space:nowrap}
 }
 </style></head><body>
 <div class="wrap">
