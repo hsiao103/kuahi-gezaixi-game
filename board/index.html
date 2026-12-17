@@ -18,7 +18,7 @@ h1{font-size:4.2vmin;letter-spacing:.2em;color:var(--gold);text-shadow:0 .3vmin 
 .card{background:var(--panel);border:.25vmin solid var(--line);border-radius:2vmin;padding:1.6vmin 2vmin;min-height:0;display:flex;flex-direction:column}
 .card h2{font-size:3vmin;color:var(--gold);margin-bottom:1vmin;letter-spacing:.1em}
 .list{flex:1;min-height:0;display:flex;flex-direction:column;gap:.7vmin}
-.row{flex:1;min-height:0;display:flex;align-items:center;gap:1.4vmin;background:#0003;border-radius:1.2vmin;padding:0 1.6vmin;font-size:2.7vmin;transition:transform .5s}
+.row{flex:1 1 0;min-height:0;display:flex;align-items:center;gap:1.4vmin;background:#0003;border-radius:1.2vmin;padding:0 1.6vmin;font-size:2.7vmin;transition:transform .5s}
 .row .no{width:4vmin;text-align:center;font-weight:900;color:var(--mut)}
 .row.r1{background:linear-gradient(90deg,#f2c14e55,#0003);font-size:3.4vmin}
 .row.r2{background:linear-gradient(90deg,#cfd6dd44,#0003);font-size:3.1vmin}
@@ -27,7 +27,7 @@ h1{font-size:4.2vmin;letter-spacing:.2em;color:var(--gold);text-shadow:0 .3vmin 
 .nick{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .cls{color:var(--mut);font-size:.75em}
 .st{color:var(--gold);font-weight:900;white-space:nowrap}
-.done{color:var(--mut);font-size:.7em;white-space:nowrap;width:8vmin;text-align:right}
+.done{color:var(--mut);font-size:.7em;white-space:nowrap;min-width:8vmin;text-align:right}
 .bar{height:1.2vmin;background:#0005;border-radius:1vmin;overflow:hidden;width:14vmin}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#e8a33d,#f2c14e)}
 .empty{margin:auto;color:var(--mut);font-size:2.6vmin;text-align:center;line-height:1.8}
@@ -41,13 +41,27 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:1.8
 .stat{display:flex;gap:3vmin;font-size:2.4vmin}
 .hintf{font-size:.7em;color:var(--mut);align-self:center}
 .stat b{color:var(--gold);font-size:1.3em}
-@media (max-aspect-ratio:1/1){.wrap{grid-template-columns:1fr;grid-template-rows:auto auto 1fr 1fr auto;overflow:auto}body{overflow:auto}}
+.list{overflow:hidden}
+.row{min-height:6.4vmin}
+/* 直式螢幕：QR 固定在標題下方，排行榜吃剩下的高度，列數自動裁切 */
+@media (max-aspect-ratio:1/1){
+  .wrap{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1.5fr) minmax(0,1fr) auto;gap:1.4vmin;padding:2vmin}
+  header{order:1}
+  .card.qr{order:2;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"box big" "box tip" "box url";align-items:center;justify-items:start;column-gap:3vmin;row-gap:.6vmin;padding:1.6vmin 2.4vmin;text-align:left}
+  .qr .box{grid-area:box;width:min(30vmin,20vh);padding:1.2vmin}
+  .qr .big{grid-area:big;font-size:4.2vmin}
+  .qr .tip{grid-area:tip;font-size:2.4vmin}
+  .qr .url{grid-area:url;font-size:1.8vmin}
+  .card.pl{order:3}.card.cl{order:4}footer{order:5}
+  .row{font-size:3.2vmin}.row.r1{font-size:4vmin}.row.r2{font-size:3.6vmin}.row.r3{font-size:3.4vmin}
+  .card h2{font-size:3.4vmin}
+}
 </style></head><body>
 <div class="wrap">
 <header><div><h1>🎭 結頭份歌仔戲小旅行</h1><div class="sub">8 站闖關・星星＋⚡反應速度排行榜</div></div>
 <div class="live"><span class="dot" id="dot"></span><span id="upd">連線中…</span><div id="cnt"></div></div></header>
-<section class="card"><h2>🏆 個人總分榜</h2><div class="list" id="pl"></div></section>
-<section class="card"><h2>🏫 學校／班級榜（平均分）</h2><div class="list" id="cl"></div></section>
+<section class="card pl"><h2>🏆 個人總分榜</h2><div class="list" id="pl"></div></section>
+<section class="card cl"><h2>🏫 學校／班級榜（平均分）</h2><div class="list" id="cl"></div></section>
 <section class="card qr"><div class="big">掃我來闖關</div><div class="box" id="qr"></div><div class="tip">用手機或平板掃描<br>取個暱稱就能上排行榜</div><div class="url" id="url"></div></section>
 <footer><div class="stat"><span>參加人數 <b id="n">0</b></span><span>總星數 <b id="s">0</b></span><span class="hintf">總分 = 星數×10 ＋ ⚡加分（反應速度、全破獎勵）・只計第一次成績</span></div><div>每 15 秒自動更新・按 F 全螢幕</div></footer>
 </div>
@@ -2372,6 +2386,13 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 })();
 
 const MED=['🥇','🥈','🥉'];
+function fit(){
+  document.querySelectorAll('.list').forEach(l=>{
+    const rows=[...l.querySelectorAll('.row')];
+    while(rows.length>3 && l.scrollHeight>l.clientHeight+1){ rows.pop().remove(); }
+  });
+}
+addEventListener('resize',()=>{last="";pull()});
 function render(d){
   const pl=d.players||[],cl=d.classes||[];
   $('pl').innerHTML=pl.length?pl.slice(0,10).map((p,i)=>
@@ -2381,11 +2402,13 @@ function render(d){
   $('cl').innerHTML=cl.length?cl.slice(0,8).map((c,i)=>
     `<div class="row ${i<3?'r'+(i+1):''}"><div class="no">${MED[i]||i+1}</div><div class="nick">${esc(c.cls)}</div><div class="bar"><i style="width:${Math.min(100,c.avg/mx*100)}%"></i></div><div class="st">${c.avg} 分</div><div class="done">${c.n} 人</div></div>`).join('')
     :'<div class="empty">填寫學校或班級的玩家會顯示在這裡</div>';
+  fit();
   $('n').textContent=d.count??pl.length;
   $('s').textContent=pl.reduce((a,p)=>a+(p.total||0),0);
 }
 function demo(){
-  const names=['小花','阿宏','米糕','Amy','大雄','阿嬤','藍莓','阿志','寶寶','太陽','Kevin','豆豆'],cs=['301','302','401','402','501','601'];
+  const NN=+(P.get('n')||12);
+  const names0=['小花','阿宏','米糕','Amy','大雄','阿嬤','藍莓','阿志','寶寶','太陽','Kevin','豆豆'];const names=Array.from({length:NN},(_,i)=>names0[i%names0.length]+(i>=names0.length?i:''));const cs=['301','302','401','402','501','601'];
   const pl=names.map((n,i)=>{const done=3+(i*5)%6;const total=done*2+(i*7)%5,bonus=(i*3)%15;return{cls:cs[i%6],nick:n,total,done,bonus,score:total*10+bonus}}).sort((a,b)=>b.score-a.score);
   const by={};pl.forEach(p=>{(by[p.cls]=by[p.cls]||{cls:p.cls,n:0,sum:0});by[p.cls].n++;by[p.cls].sum+=p.score});
   const classes=Object.values(by).map(c=>({...c,avg:Math.round(c.sum/c.n*10)/10})).sort((a,b)=>b.avg-a.avg);
